@@ -5,13 +5,8 @@ permalink: /about/
 includelink: true
 ---
 
-Before I ever wrote a line of code, I was a cricket player. The discipline, iterative improvement, and patience under pressure I learned on the field still shape how I think. During my undergraduate degree, I took a Python course out of curiosity. What began as a side interest became a turning point. It introduced me to a new way of thinking built on logic, creativity, and endless possibility.
+I started this blog as a place to learn: to improve how I write, reason, and build. It’s a space to explore and express ideas that interest me.
 
-That spark led me to ExploreAI, where I began my career in data. Today, I work as a Data Analyst and spend most of my free time building AI applications end-to-end, embracing the messiness of learning in practice.
+Each post begins with a question. From there I try to build a system to answer it. I document my thinking along the way and how I put it into practice. This is where I share the journey. I'm learning as I go and welcome feedback that helps me grow.
 
-I started this blog as a place to learn: to improve how I write, reason, and build. This is where I share the journey. It’s a space to explore and express ideas that interest me. I'm learning as I go and welcome feedback that helps me grow.
-
-If you come from an unconventional background or are driven by curiosity, I hope these experiments inspire you to start asking your own questions and creating, too.
-
-
-
+If you're driven by curiosity, I hope these experiments inspire you to start asking your own questions and building your own answers, too.
