@@ -20,7 +20,7 @@ tags:
   <img src="/assets/breakout-go-comp.png" loading="lazy" decoding="async">
 </p>
 
-> A few weeks ago, I rewatched the DeepMind documentary about [AlphaGo](https://www.alphagomovie.com/). It follows the AI system that beat the world's best player at Go, a game long thought too intuitive for machines. Before they created AlphaGo, they built a prototype to prove the concept. an Agent learning to play Atari Breakout from nothing but the raw screen and the score. No rules, no strategy, no idea what the paddle was for. Left running for a long period, it found a tunnelling trick its own creators had not thought of. I found this interesting and thought about building something similar to understand how it works. 
+> I rewatched the DeepMind documentary about [AlphaGo](https://www.alphagomovie.com/). It follows the AI system that beat the world's best player at Go, a game long thought too intuitive for machines. Before they created AlphaGo, they built a prototype to prove the concept. an Agent learning to play Atari Breakout from nothing but the raw screen and the score. No rules, no strategy, no idea what the paddle was for. Left running for a long period, it found a tunnelling trick its own creators had not thought of. I found this interesting and thought about building something similar to understand how it works. 
 
 <p align="center">
   <img src="/assets/dino-chrome.png" loading="lazy" decoding="async">
