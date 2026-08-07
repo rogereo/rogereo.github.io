@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 580" role="img"
+     aria-label="Deep Q-Network shown as two loops, ACT and LEARN, joined by a shared replay buffer"
+     style="max-width:680px;width:100%;height:auto;font-family:'JetBrains Mono',ui-monospace,monospace">
+  <title>Deep Q-Network: Act and Learn</title>
+  <desc>Two loops connected by a replay buffer. The ACT loop plays the game and stores each moment. The LEARN loop samples random moments and trains the Q-network against a Bellman target.</desc>
+  <style>
+    .title{fill:#9aa0a6;font-size:12px;letter-spacing:.14em}
+    .band{fill:#9aa0a6;font-size:10px;letter-spacing:.12em}
+    .lbl{fill:#535353;font-size:12px;font-weight:700}
+    .sub{fill:#9aa0a6;font-size:8.5px}
+    .flowg{fill:#9aa0a6;font-size:10px;font-weight:700}
+    .flowb{fill:#1a73e8;font-size:10px;font-weight:700}
+    .tiny{fill:#9aa0a6;font-size:9px}
+    .crash{fill:#d93025;font-size:9px}
+    .cap{fill:#3c4043;font-size:12px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+    .capg{fill:#9aa0a6;font-weight:700}
+    .capb{fill:#1a73e8;font-weight:700}
+    .box{fill:#fff;stroke:#dadce0;stroke-width:1.5}
+    .buf{fill:#f6f7f8;stroke:#dadce0;stroke-width:1.5}
+    .ag{stroke:#9aa0a6;stroke-width:2;fill:none}
+    .agB{stroke:#9aa0a6;stroke-width:3;fill:none}
+    .ab{stroke:#1a73e8;stroke-width:2;fill:none}
+    .abB{stroke:#1a73e8;stroke-width:3;fill:none}
+    .sync{stroke:#1a73e8;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+    text{dominant-baseline:middle}
+    .pulse{stroke:#fff;stroke-width:1.4}
+    @media (prefers-reduced-motion: reduce){ .pulse{display:none} }
+  </style>
+  <defs>
+    <marker id="mg" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa0a6"/></marker>
+    <marker id="mb" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#1a73e8"/></marker>
+  </defs>
+
+  <text class="title" x="24" y="20">DEEP Q-NETWORK: ACT AND LEARN</text>
+
+  <!-- ================= ACT BAND ================= -->
+  <text class="band" x="24" y="60">ACT  (play the game)</text>
+
+  <!-- return: next state -->
+  <path class="ag" d="M576,74 C576,50 566,46 520,46 L162,46 C112,46 105,52 105,72" marker-end="url(#mg)"/>
+  <text class="flowg" x="340" y="40" text-anchor="middle">next state</text>
+
+  <!-- act boxes -->
+  <rect class="box" x="25"  y="74" width="160" height="54" rx="10"/>
+  <text class="lbl" x="105" y="94"  text-anchor="middle">STATE</text>
+  <text class="sub" x="105" y="112" text-anchor="middle">7 numbers</text>
+
+  <rect class="box" x="258" y="74" width="170" height="54" rx="10"/>
+  <text class="lbl" x="343" y="94"  text-anchor="middle">CHOOSE ACTION</text>
+  <text class="sub" x="343" y="112" text-anchor="middle">epsilon: explore or exploit</text>
+
+  <rect class="box" x="496" y="74" width="160" height="54" rx="10"/>
+  <text class="lbl" x="576" y="94"  text-anchor="middle">ENVIRONMENT</text>
+  <text class="sub" x="576" y="112" text-anchor="middle">run / jump / duck</text>
+
+  <!-- act flow -->
+  <line class="ag" x1="185" y1="101" x2="254" y2="101" marker-end="url(#mg)"/>
+  <line class="ag" x1="428" y1="101" x2="492" y2="101" marker-end="url(#mg)"/>
+
+  <!-- store (bridge, prominent) -->
+  <path class="agB" d="M576,128 C576,180 560,212 546,236" marker-end="url(#mg)"/>
+  <text class="flowg" x="598" y="188" text-anchor="start">store</text>
+
+  <!-- ================= REPLAY BUFFER ================= -->
+  <rect class="buf" x="90" y="240" width="500" height="66" rx="10"/>
+  <text class="lbl" x="340" y="266" text-anchor="middle">REPLAY BUFFER</text>
+  <text class="sub" x="340" y="284" text-anchor="middle">last 30,000 moments</text>
+
+  <!-- sample (bridge, prominent) -->
+  <path class="abB" d="M150,306 C118,340 84,372 84,400" marker-end="url(#mb)"/>
+  <text class="flowb" x="96" y="356" text-anchor="start">sample batch</text>
+
+  <!-- ================= LEARN BAND ================= -->
+  <text class="band" x="24" y="340">LEARN  (train the network)</text>
+
+  <!-- update return (optimizer -> q-network) -->
+  <path class="ab" d="M624,406 C650,372 648,342 566,338 L250,338 C214,338 214,348 250,358" marker-end="url(#mb)"/>
+  <text class="flowb" x="430" y="330" text-anchor="middle">update weights</text>
+
+  <!-- learn boxes -->
+  <rect class="box" x="24"  y="404" width="120" height="56" rx="10"/>
+  <text class="lbl" x="84"  y="424" text-anchor="middle">SAMPLE BATCH</text>
+  <text class="sub" x="84"  y="442" text-anchor="middle">random batch</text>
+
+  <rect class="box" x="170" y="360" width="160" height="52" rx="10"/>
+  <text class="lbl" x="250" y="379" text-anchor="middle">Q-NETWORK</text>
+  <text class="sub" x="250" y="396" text-anchor="middle">predicts action value</text>
+
+  <rect class="box" x="170" y="452" width="160" height="52" rx="10"/>
+  <text class="lbl" x="250" y="471" text-anchor="middle">TARGET NETWORK</text>
+  <text class="sub" x="250" y="488" text-anchor="middle">frozen copy, Bellman target</text>
+
+  <rect class="box" x="356" y="406" width="96" height="52" rx="10"/>
+  <text class="lbl" x="404" y="425" text-anchor="middle">LOSS</text>
+  <text class="sub" x="404" y="442" text-anchor="middle">prediction vs target</text>
+
+  <rect class="box" x="466" y="406" width="100" height="52" rx="10"/>
+  <text class="lbl" x="516" y="425" text-anchor="middle">GRADIENTS</text>
+  <text class="sub" x="516" y="442" text-anchor="middle">backprop</text>
+
+  <rect class="box" x="576" y="406" width="96" height="52" rx="10"/>
+  <text class="lbl" x="624" y="425" text-anchor="middle">OPTIMIZER</text>
+  <text class="sub" x="624" y="442" text-anchor="middle">Adam updates weights</text>
+
+  <!-- learn flow -->
+  <path class="ab" d="M144,418 L166,388" marker-end="url(#mb)"/>
+  <path class="ab" d="M144,446 L166,476" marker-end="url(#mb)"/>
+  <path class="ab" d="M330,386 L352,420" marker-end="url(#mb)"/>
+  <text class="tiny" x="326" y="404" text-anchor="end">prediction</text>
+  <path class="ab" d="M330,478 L352,444" marker-end="url(#mb)"/>
+  <text class="tiny" x="326" y="462" text-anchor="end">target</text>
+  <line class="ab" x1="452" y1="432" x2="464" y2="432" marker-end="url(#mb)"/>
+  <line class="ab" x1="566" y1="432" x2="574" y2="432" marker-end="url(#mb)"/>
+
+  <!-- sync: copy weights -->
+  <line class="sync" x1="250" y1="412" x2="250" y2="450" marker-end="url(#mb)"/>
+  <text class="tiny" x="262" y="426" text-anchor="start">copy weights</text>
+  <text class="tiny" x="262" y="438" text-anchor="start">every N steps</text>
+
+  <!-- crash note (red, sparingly) -->
+  <text class="crash" x="250" y="516" text-anchor="middle">if crash: target = reward</text>
+
+  <!-- Bellman target formula -->
+  <text class="tiny" x="404" y="392" text-anchor="middle">r + &#947;&#183;max Q(s&#8242;,a&#8242;)</text>
+
+  <!-- ================= PULSES (SMIL, hidden under reduced motion) ================= -->
+  <circle class="pulse" r="5" fill="#9aa0a6">
+    <animateMotion dur="5s" repeatCount="indefinite" rotate="0"
+      path="M105,101 L343,101 L576,101 C612,150 602,238 546,272 C360,300 190,238 105,101 Z"/>
+  </circle>
+  <circle class="pulse" r="5" fill="#1a73e8">
+    <animateMotion dur="6.8s" repeatCount="indefinite" rotate="0"
+      path="M150,292 C114,340 84,388 84,432 L250,386 L404,432 L516,432 L624,432 C652,398 646,344 560,338 L250,338 C182,340 150,304 150,292 Z"/>
+  </circle>
+
+  <!-- ================= CAPTIONS (system sans) ================= -->
+  <text class="cap" x="24" y="546"><tspan class="capg">ACT (grey):</tspan> the agent plays, and every moment it lives is stored in the replay buffer.</text>
+  <text class="cap" x="24" y="568"><tspan class="capb">LEARN (blue):</tspan> a random batch is pulled from the buffer, the prediction is scored against the Bellman target, and the weights are nudged to close the gap.</text>
+</svg>

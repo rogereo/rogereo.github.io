@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Q-Network: Dino Training Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ffffff; --paper2:#f6f7f8; --line:#dadce0;
+    --ink:#535353; --ink2:#9aa0a6; --text:#3c4043;
+    --blue:#1a73e8; --blue-dim:rgba(26,115,232,.16); --red:#d93025;
+    --pixel:'Press Start 2P',monospace; --mono:'JetBrains Mono',ui-monospace,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--text);font-family:var(--sans)}
+  body{padding:22px clamp(12px,3vw,40px);line-height:1.55}
+  a{color:var(--blue);text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto}
+
+  header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+  .err{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink2);text-transform:uppercase}
+  h1{font-family:var(--pixel);font-size:clamp(15px,2.6vw,22px);line-height:1.5;color:var(--ink);margin:12px 0 10px;letter-spacing:-.5px}
+  .thesis{color:var(--text);font-size:14.5px;max-width:64ch}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:18px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink2);margin:0 0 12px}
+  .stack > * + *{margin-top:18px}
+
+  .screen-frame{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  #game{display:block;width:100%;height:auto}
+
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  button{font-family:var(--mono);font-size:13px;font-weight:500;color:#fff;background:var(--blue);border:none;border-radius:8px;padding:9px 16px;cursor:pointer}
+  button.ghost{background:var(--paper);color:var(--text);border:1px solid var(--line)}
+  button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  button:hover{filter:brightness(1.04)}
+  .speed{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;color:var(--ink2);margin-left:auto}
+  input[type=range]{accent-color:var(--blue)}
+  .toggle{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--ink2);margin-top:12px;cursor:pointer}
+  .toggle input{accent-color:var(--blue)}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+  .stat{background:var(--paper2);padding:10px 12px}
+  .stat .k{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+  .stat .v{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}
+  .stat .v.blue{color:var(--blue)}
+
+  #curve{display:block;width:100%;height:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+  .curve-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px}
+  .curve-ctl input[type=range]{accent-color:var(--blue)}
+  .curve-scroll{flex:1 1 100%}
+  .curve-legend{display:flex;gap:16px;font-family:var(--mono);font-size:11px;color:var(--ink2);margin-top:10px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px}.chip i{width:13px;height:3px;border-radius:2px;display:inline-block}
+
+  .qrow{display:grid;grid-template-columns:48px 1fr 56px;align-items:center;gap:10px;margin:7px 0;font-family:var(--mono);font-size:12px}
+  .qrow .lab{color:var(--ink2)}
+  .qrow .track{height:14px;background:var(--paper2);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .qrow .fill{height:100%;background:var(--ink2);width:0;transition:width .08s linear}
+  .qrow.chosen .fill{background:var(--blue)} .qrow.chosen .lab{color:var(--blue)}
+  .qrow .val{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+
+  .map{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+  .map div{padding:7px 0;border-bottom:1px dashed var(--line);display:flex;gap:10px}
+  .map div:last-child{border-bottom:none}
+  .map b{color:var(--blue);font-weight:500;min-width:128px;display:inline-block}
+  .map span{color:var(--text)}
+  .note{font-size:12.5px;color:var(--ink2);margin-top:14px}
+
+  .ck-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ck-controls input[type=number],.ck-eval input[type=number]{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--text);background:var(--paper)}
+  .cklist{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;font-family:var(--mono);font-size:12px;color:var(--ink2)}
+  .ck-chip{background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--text)}
+  .ck-chip b{color:var(--blue);font-weight:700}
+  .ck-eval{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 14px}
+  .evlab{font-family:var(--mono);font-size:12px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+  .evprog{font-family:var(--mono);font-size:12px;color:var(--blue)}
+  #compare{display:block;width:100%;height:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+  .lvstats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .lvstat{background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:118px}
+  .lvstat .k{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+  .lvstat .v{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink)}
+  #levels{display:block;width:100%;height:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+  .diffctl{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:12px}
+  .diffctl input[type=number]{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--text);background:var(--paper);width:76px}
+  @media(prefers-reduced-motion:reduce){.qrow .fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="err">ERR_INTERNET_DISCONNECTED</div>
+    <h1>No connection. So we taught the dino to run itself.</h1>
+    <p class="thesis">The same Deep Q-Network, pointed at a new environment. It gets one signal: stay alive, clear obstacles. It starts by running straight into the first cactus, then learns when to jump and when to duck. Press start and watch it learn.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel stack">
+      <div>
+        <h2>The environment</h2>
+        <div class="screen-frame">
+          <canvas id="game" width="460" height="320" aria-label="Chrome dino game the agent is playing"></canvas>
+        </div>
+        <div class="controls">
+          <button id="run">Start training</button>
+          <button id="reset" class="ghost">Reset agent</button>
+          <div class="speed"><span>speed</span>
+            <input id="speed" type="range" min="1" max="120" value="30" aria-label="Simulation steps per frame">
+            <span id="speedv" style="min-width:62px">30 steps/f</span>
+          </div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="human"> take control: Space = jump, ↓ = duck</label>
+      </div>
+
+      <div class="stats" aria-live="polite">
+        <div class="stat"><div class="k">Episode</div><div class="v" id="ep">0</div></div>
+        <div class="stat"><div class="k">Cleared · last</div><div class="v blue" id="clast">0</div></div>
+        <div class="stat"><div class="k">Best distance</div><div class="v" id="best">0</div></div>
+        <div class="stat"><div class="k">Epsilon (explore)</div><div class="v" id="eps">1.00</div></div>
+        <div class="stat"><div class="k">Train steps</div><div class="v" id="gstep">0</div></div>
+        <div class="stat"><div class="k">Replay buffer</div><div class="v" id="buf">0</div></div>
+      </div>
+
+      <div>
+        <h2>What the agent values right now</h2>
+        <div id="qbars">
+          <div class="qrow" data-a="0"><span class="lab">run</span><span class="track"><span class="fill"></span></span><span class="val">0.00</span></div>
+          <div class="qrow" data-a="1"><span class="lab">jump</span><span class="track"><span class="fill"></span></span><span class="val">0.00</span></div>
+          <div class="qrow" data-a="2"><span class="lab">duck</span><span class="track"><span class="fill"></span></span><span class="val">0.00</span></div>
+        </div>
+        <p class="note">Q-values: predicted future reward for each action in the current state. The agent takes the highest (blue), except when it explores at random.</p>
+      </div>
+    </section>
+
+    <section class="panel stack">
+      <div>
+        <h2>The learning curve</h2>
+        <canvas id="curve" width="540" height="300" aria-label="Obstacles cleared per episode over training"></canvas>
+        <div class="curve-ctl">
+          <label class="evlab" style="gap:8px"><input type="checkbox" id="curveFollow" checked> follow latest</label>
+          <label class="evlab">window <input id="curveZoom" type="range" min="60" max="3000" step="20" value="300"> <span id="curveZoomv">300</span> eps</label>
+          <input id="curveScroll" type="range" min="0" max="0" value="0" class="curve-scroll" aria-label="Scroll the learning curve back to the beginning">
+        </div>
+        <div class="curve-legend">
+          <span class="chip"><i style="background:var(--blue-dim)"></i> obstacles cleared per episode</span>
+          <span class="chip"><i style="background:var(--blue)"></i> moving average (30)</span>
+        </div>
+        <p class="note">It stays near zero while exploration is high, then lifts off as ε decays. Expect it to wobble even after it learns. That instability is real DQN behaviour, not a bug.</p>
+      </div>
+
+      <div>
+        <h2>Same machinery as the Atari DQN</h2>
+        <div class="map">
+          <div><b>State</b><span>7 numbers: distance to the next obstacle, its type and height, the dino's height and velocity.</span></div>
+          <div><b>Q-network</b><span>Small MLP with hand-written forward pass, backprop, and Adam. No ML library.</span></div>
+          <div><b>Experience replay</b><span>Past transitions stored and sampled in random batches to break correlation.</span></div>
+          <div><b>Target network</b><span>A frozen copy of the Q-network supplies the update target, synced periodically.</span></div>
+          <div><b>ε-greedy</b><span>Random early, then trust the learned policy as ε decays toward 0.02.</span></div>
+          <div><b>Bellman update</b><span>Q(s,a) ← r + γ·maxₐ′ Q_target(s′,a′), trained by gradient descent.</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:18px">
+    <h2>Difficulty levels &middot; where it fails</h2>
+    <div class="diffctl">
+      <label class="evlab" style="gap:8px"><input type="checkbox" id="rampchk" checked> increase difficulty over time</label>
+      <label class="evlab" id="fixwrap" style="opacity:.45">fixed level <input id="fixlvl" type="range" min="1" max="8" value="3" disabled> <span id="fixlvlv">L3</span></label>
+      <label class="evlab">max episode <input id="capn" type="number" min="500" step="500" value="6000"> steps</label>
+    </div>
+    <p class="note" style="margin-top:0">With ramping on, the game speeds up the longer it survives and each band of speed is a level. Turn ramping off to train and compare at one fixed level, which gives a cleaner curve and a fair checkpoint comparison. The bars show, across recent runs, how far the dino gets before crashing. The red bar is the wall it keeps hitting. As it learns to beat a tier, watch that wall march to the right.</p>
+    <div class="lvstats">
+      <div class="lvstat"><span class="k">This run</span><span class="v" id="lvNow">L1</span></div>
+      <div class="lvstat"><span class="k">Usually dies at</span><span class="v" id="lvWall" style="color:var(--red)">L1</span></div>
+      <div class="lvstat"><span class="k">Furthest reached</span><span class="v" id="lvBest" style="color:var(--blue)">L1</span></div>
+    </div>
+    <canvas id="levels" width="900" height="220" aria-label="How far the dino gets before crashing, by level"></canvas>
+  </section>
+
+  <section class="panel" style="margin-top:18px">
+    <h2>Checkpoints &amp; frozen evaluation</h2>
+    <div class="ck-controls">
+      <button id="snap">Snapshot weights now</button>
+      <label class="evlab"><input type="checkbox" id="autock"> auto-snapshot every
+        <input id="ckevery" type="number" min="50" step="50" value="1000"> episodes</label>
+      <button id="clearck" class="ghost">Clear all</button>
+    </div>
+    <div id="cklist" class="cklist">No checkpoints saved yet.</div>
+    <div class="ck-eval">
+      <button id="evalbtn">Evaluate all (frozen, ε = 0)</button>
+      <label class="evlab">episodes each <input id="evaln" type="number" min="5" step="5" value="30"></label>
+      <span id="evalprog" class="evprog"></span>
+    </div>
+    <canvas id="compare" width="900" height="260" aria-label="Average obstacles cleared per checkpoint"></canvas>
+    <p class="note">Each bar is one frozen snapshot, evaluated with no learning and no exploration, averaged over many episodes. The thin line behind each bar marks its worst-to-best range. Watch for the tallest bar landing before the final checkpoint. That gap is the whole reason you keep snapshots.</p>
+  </section>
+
+  <p class="note" style="text-align:center;margin-top:22px">Push the speed slider up, leave it a minute, and the dino starts clearing long runs. "Reset agent" wipes the brain so you can watch it learn from scratch.</p>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   1. ENVIRONMENT — Chrome-style dino. Takes an action, advances
+   physics, returns (next_state, reward, done, cleared).
+   ============================================================ */
+let cfg={ ramp:true, fixedSpeed:0.022, cap:6000 };   // difficulty config, shared by training + eval envs
+class Dino{
+  constructor(){ this.dinoX=0.15; this.g=0.0019; this.jumpV=0.030; this.standH=0.12; this.duckH=0.055; this.reset(); }
+  reset(){ this.y=0; this.vy=0; this.duck=false; this.speed=cfg.ramp?0.012:cfg.fixedSpeed; this.obs=[]; this.steps=0;
+    this.nextSpawn=35+(Math.random()*30|0); this.dead=false; return this.state(); }
+  spawn(){
+    const isBird=Math.random()<0.30;
+    if(isBird){ this.obs.push({x:1.08,type:1,bottom:0.075,top:0.15,w:0.05,wing:0}); }
+    else { const tall=Math.random()<0.45; this.obs.push({x:1.08,type:0,bottom:0,top:tall?0.15:0.10,w:tall?0.05:0.035}); }
+    const gap=Math.round((0.55+Math.random()*0.6)/this.speed);  // constant spacing in DISTANCE as it speeds up
+    this.nextSpawn=this.steps+Math.max(26,gap);
+  }
+  next(){ let best=null; for(const o of this.obs){ if(o.x+o.w>=this.dinoX-0.01){ if(!best||o.x<best.x) best=o; } } return best; }
+  level(){ return Math.floor((this.speed-0.012)/0.004)+1; }      // difficulty tier from current speed
+  state(){
+    const o=this.next();
+    const dist=o?(o.x-this.dinoX):1.2, type=o?(o.type?1:-1):0, oh=o?(o.type?o.bottom:o.top):0;
+    return [ Math.min(dist,1.2)/1.2*2-1, type, oh*5-1, this.y*5-1, this.vy/this.jumpV, (this.speed-0.012)/0.02, this.y<=0?1:-1 ];
+  }
+  step(a){
+    this.duck=(a===2);
+    if(a===1 && this.y<=1e-9){ this.vy=this.jumpV; }
+    if(a===2 && this.y>0){ this.vy-=0.005; }
+    this.y+=this.vy; this.vy-=this.g; if(this.y<=0){ this.y=0; this.vy=0; }
+    const sp=this.speed;
+    for(const o of this.obs){ o.x-=sp; if(o.type) o.wing=(o.wing+1)%20; }
+    let reward=0.01, cleared=0, done=false;
+    const dinoH=this.duck?this.duckH:this.standH;
+    for(const o of this.obs){                          // collision first, swept on x so nothing tunnels at speed
+      if(o.x<this.dinoX+0.045 && o.x+o.w+sp>this.dinoX){
+        if(this.y<o.top && this.y+dinoH>o.bottom){ reward=-1; done=true; this.dead=true; break; }
+      }
+    }
+    if(!done){
+      this.obs=this.obs.filter(o=>{ if(o.x+o.w<this.dinoX-0.01){ reward+=1; cleared++; return false; } return true; });
+      if(this.steps>=this.nextSpawn) this.spawn();
+    }
+    if(cfg.ramp) this.speed+=0.0000045;                // ramp on: keep getting harder
+    this.steps++; if(this.steps>cfg.cap) done=true;     // cap: the ceiling in constant mode, a safety net in ramp
+    return [this.state(),reward,done,cleared];
+  }
+}
+
+/* ============================================================
+   2. NEURAL NETWORK — MLP: manual forward, backprop, Adam.
+   ============================================================ */
+// ---------------------------------------------------------------
+// a tiny multilayer perceptron (mlp), written by hand.
+// shape used in this project: [7 inputs] -> [64 hidden, relu] -> [3 outputs, linear]
+// the 3 outputs are the predicted future reward for: run, jump, duck.
+// it bundles four things: he-init, a forward pass, backprop, and an adam optimiser.
+// ---------------------------------------------------------------
+
+// standard normal sample (box-muller). used once, to randomise the starting weights.
+function randn(){
+  let u=0, v=0;
+  while(!u) u=Math.random();          // reroll 0 so log() below is safe
+  while(!v) v=Math.random();
+  return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+
+class MLP{
+
+  // ---- build the network ----
+  // s is the layer sizes, e.g. [7, 64, 3]. for each gap between layers we keep a
+  // weight matrix W and bias vector b, plus adam's running averages
+  // (m = mean of the gradient, v = mean of the squared gradient).
+  constructor(s){
+    this.sizes = s;
+    this.W = []; this.b = [];         // weights and biases, one set per layer gap
+    this.mW = []; this.vW = [];       // adam moment buffers for the weights
+    this.mb = []; this.vb = [];       // adam moment buffers for the biases
+    this.t = 0;                       // adam timestep, used for bias correction
+
+    for(let l=0; l<s.length-1; l++){
+      const nIn = s[l], nOut = s[l+1];
+      const scale = Math.sqrt(2/nIn); // he init: keeps signal from blowing up or dying through relu
+
+      // W[l] has shape [nOut][nIn]: one row of input weights per output neuron
+      const W = Array.from({length:nOut}, () => Array.from({length:nIn}, () => randn()*scale));
+      const b = Array.from({length:nOut}, () => 0);   // biases start at zero
+
+      this.W.push(W); this.b.push(b);
+      this.mW.push(W.map(r => r.map(() => 0)));        // zero-init adam buffers, same shapes as W/b
+      this.vW.push(W.map(r => r.map(() => 0)));
+      this.mb.push(b.map(() => 0));
+      this.vb.push(b.map(() => 0));
+    }
+  }
+
+  // ---- forward pass: input -> q-values ----
+  // walks input -> hidden -> output, caching what backprop will need.
+  forward(x){
+    const acts = [x];   // activations per layer; acts[0] is the raw input
+    const pres = [];    // pre-activations (z = W*a + b, before relu) per layer
+    let a = x;
+
+    for(let l=0; l<this.W.length; l++){
+      const W = this.W[l], b = this.b[l];
+
+      // z_i = (row i of W) . a  +  b_i    -> the weighted sum flowing into each neuron
+      const z = W.map((row,i) => row.reduce((sum,w,j) => sum + w*a[j], 0) + b[i]);
+      pres.push(z);
+
+      // relu on the hidden layers, linear on the output (raw reward predictions, not probabilities)
+      a = (l < this.W.length-1) ? z.map(v => v>0 ? v : 0) : z;
+      acts.push(a);
+    }
+
+    // out = the final 3 q-values; acts/pres are passed on so trainBatch can backprop
+    return { out: acts[acts.length-1], acts, pre: pres };
+  }
+
+  // ---- copy weights (used to build the frozen target network) ----
+  clone(){ const m = new MLP(this.sizes); m.copyFrom(this); return m; }
+  copyFrom(o){
+    // heads-up: r.map(x=>x) rebuilds the layer and row lists but SHARES the inner
+    // weight arrays, so W is not fully deep-copied here (biases are, via slice).
+    this.W = o.W.map(r => r.map(x => x));
+    this.b = o.b.map(r => r.slice());
+  }
+
+  // ---- one training step on a batch ----
+  // for each sample we correct only the q-value of the action that was actually taken,
+  // nudging it toward `target` (the bellman target, computed outside this class).
+  trainBatch(B, lr){
+    // gradient accumulators, same shapes as W and b, starting at zero
+    const gradW = this.W.map(r => r.map(x => x.map(() => 0)));
+    const gradB = this.b.map(r => r.map(() => 0));
+
+    for(const {x, a, target} of B){
+      const f = this.forward(x), out = f.out;
+
+      // error only on the taken action; clip to [-1, 1] (huber-style) so one bad sample can't explode
+      let err = out[a] - target;
+      if(err > 1) err = 1;
+      if(err < -1) err = -1;
+
+      // gradient at the output layer: zero everywhere except the action we took
+      let dOut = out.map((_, i) => i === a ? err : 0);
+
+      // walk backwards through the layers, accumulating gradients
+      for(let l = this.W.length-1; l >= 0; l--){
+        const actPrev = f.acts[l];            // the activations that fed into layer l
+
+        // dL/dW[l][i][j] = dOut[i] * actPrev[j] ;  dL/db[l][i] = dOut[i]
+        for(let i=0; i<this.W[l].length; i++){
+          const d = dOut[i];
+          gradB[l][i] += d;
+          const row = gradW[l][i];
+          for(let j=0; j<row.length; j++) row[j] += d * actPrev[j];
+        }
+
+        // pass the error back to the previous layer through relu, unless we're at the input
+        if(l > 0){
+          const dPrev = new Array(actPrev.length).fill(0);
+          for(let j=0; j<actPrev.length; j++){
+            let s = 0;
+            for(let i=0; i<this.W[l].length; i++) s += this.W[l][i][j] * dOut[i];
+            dPrev[j] = f.pre[l-1][j] > 0 ? s : 0;   // relu derivative: gradient flows only where z > 0
+          }
+          dOut = dPrev;
+        }
+      }
+    }
+
+    // ---- adam update: apply the batch-averaged gradients ----
+    const n = B.length;
+    this.t++;
+    const b1 = 0.9, b2 = 0.999, eps = 1e-8;
+    const c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);  // bias-correction terms
+
+    for(let l=0; l<this.W.length; l++){
+      for(let i=0; i<this.W[l].length; i++){
+        // weights
+        for(let j=0; j<this.W[l][i].length; j++){
+          const g = gradW[l][i][j] / n;                          // mean gradient over the batch
+          this.mW[l][i][j] = b1*this.mW[l][i][j] + (1-b1)*g;      // 1st moment (mean)
+          this.vW[l][i][j] = b2*this.vW[l][i][j] + (1-b2)*g*g;    // 2nd moment (variance)
+          this.W[l][i][j] -= lr * (this.mW[l][i][j]/c1) / (Math.sqrt(this.vW[l][i][j]/c2) + eps);
+        }
+        // bias
+        const g = gradB[l][i] / n;
+        this.mb[l][i] = b1*this.mb[l][i] + (1-b1)*g;
+        this.vb[l][i] = b2*this.vb[l][i] + (1-b2)*g*g;
+        this.b[l][i] -= lr * (this.mb[l][i]/c1) / (Math.sqrt(this.vb[l][i]/c2) + eps);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   3. + 4. AGENT — replay, target net, ε-greedy, Bellman update.
+   ============================================================ */
+const IN=7,NA=3,GAMMA=0.99,LR=8e-4,BUF=30000,BATCH=32,SYNC=1000,EPS_MIN=0.02,EPS_DECAY=30000;
+let q,tgt,buffer,eps,gstep;
+function newAgent(){ q=new MLP([IN,64,NA]); tgt=q.clone(); buffer=[]; eps=1.0; gstep=0; }
+const argmax=v=>{let b=0;for(let i=1;i<v.length;i++)if(v[i]>v[b])b=i;return b;};
+function act(s){ if(Math.random()<eps) return Math.random()*NA|0; return argmax(q.forward(s).out); }
+function learn(){
+  if(buffer.length<1000) return;
+  const B=[];
+  for(let k=0;k<BATCH;k++){ const [s,a,r,s2,d]=buffer[Math.random()*buffer.length|0];
+    const q2=tgt.forward(s2).out; B.push({x:s,a,target:d?r:r+GAMMA*q2[argmax(q2)]}); }
+  q.trainBatch(B,LR); gstep++;
+  if(gstep%SYNC===0) tgt.copyFrom(q);
+  eps=Math.max(EPS_MIN,1-gstep/EPS_DECAY*(1-EPS_MIN));
+}
+
+/* ============================================================
+   5. TRAINING LOOP — agent ⇄ environment, decoupled from render.
+   ============================================================ */
+const env=new Dino();
+let episode=0, epClears=0, lastAction=0, lastQ=[0,0,0], bestDist=0, lastClears=0;
+let deathWindow=[], bestLevel=1, lastLevel=1, curLevel=1;   // difficulty-level instrumentation
+const history=[]; let running=false, humanCtrl=false, humanAction=0;
+function trainStep(){
+  let a;
+  if(humanCtrl){ a=humanAction; }
+  else { const s=env.state(); a=act(s); lastAction=a; lastQ=q.forward(s).out; }
+  const s=env.state();
+  const [s2,r,d,c]=env.step(a);
+  if(!humanCtrl){ buffer.push([s,a,r,s2,d]); if(buffer.length>BUF) buffer.shift(); learn(); }
+  epClears+=c;
+  if(d){
+    const dl=env.level();   // the level it died on = how far it got this run
+    if(!humanCtrl){ history.push(epClears); if(history.length>100000) history.shift(); episode++;
+      deathWindow.push(dl); if(deathWindow.length>120) deathWindow.shift();
+      if(dl>bestLevel) bestLevel=dl;
+      if(autoCk && episode-lastCkEp>=autoCkEvery){ lastCkEp=episode; snapshot('ep '+episode); } }
+    lastLevel=dl; lastClears=epClears; if(env.steps>bestDist) bestDist=env.steps;
+    epClears=0; env.reset();
+  }
+}
+
+/* ============================================================
+   6. RENDERING — monochrome Chrome-dino look.
+   ============================================================ */
+const gc=document.getElementById('game'), gx=gc.getContext('2d');
+const GW=gc.width, GH=gc.height, SY=GH, groundY=GH-34;
+const INK='#535353';
+let cloudPhase=0, frameTick=0;
+
+function px(wx){ return wx*GW; }
+function py(wy){ return groundY - wy*SY; }
+
+function drawDino(){
+  const x=px(env.dinoX), feet=py(env.y), dead=env.dead, duck=env.duck;
+  gx.fillStyle=INK;
+  if(duck){
+    // crouched: long and low
+    const h=env.duckH*SY, top=feet-h, w=46;
+    gx.fillRect(x-6,top,w,h);                 // body
+    gx.fillRect(x+34,top-3,16,h*0.7);         // head forward
+    gx.fillStyle='#fff'; gx.fillRect(x+44,top,3,3); gx.fillStyle=INK; // eye
+    // legs
+    gx.fillRect(x-2,feet-5,6,5); gx.fillRect(x+18,feet-5,6,5);
+  } else {
+    const h=env.standH*SY, top=feet-h, w=20;
+    // tail
+    gx.fillRect(x-14,top+8,10,7);
+    // body
+    gx.fillRect(x-4,top+4,w,h-10);
+    // head
+    gx.fillRect(x+8,top-6,22,18);
+    // snout
+    gx.fillRect(x+28,top+2,8,7);
+    // eye
+    gx.fillStyle = dead ? INK : '#fff'; gx.fillRect(x+22,top-1,4,4);
+    if(dead){ gx.fillStyle='#fff'; gx.fillRect(x+22,top-1,4,4); gx.fillStyle=INK;
+      gx.fillRect(x+21,top-2,2,2); gx.fillRect(x+24,top+1,2,2); } // x-ish eye
+    gx.fillStyle=INK;
+    // arm
+    gx.fillRect(x+12,top+14,7,4);
+    // legs (alternate when on ground and running)
+    const run = env.y<=0 && (frameTick%16<8);
+    if(env.y>0){ gx.fillRect(x-2,feet-6,7,6); gx.fillRect(x+10,feet-6,7,6); }
+    else if(run){ gx.fillRect(x-2,feet-9,7,9); gx.fillRect(x+10,feet-3,7,3); }
+    else { gx.fillRect(x-2,feet-3,7,3); gx.fillRect(x+10,feet-9,7,9); }
+  }
+}
+function drawCactus(o){
+  const x=px(o.x), w=px(o.w), top=py(o.top), h=o.top*SY;
+  gx.fillStyle=INK;
+  const stem=Math.max(6,w*0.4);
+  gx.fillRect(x+w/2-stem/2, top, stem, h);          // trunk
+  gx.fillRect(x, top+h*0.30, w*0.28, h*0.32);        // left arm
+  gx.fillRect(x+w-w*0.28, top+h*0.18, w*0.28, h*0.34);// right arm
+}
+function drawBird(o){
+  const x=px(o.x), w=px(o.w), midY=py((o.bottom+o.top)/2);
+  gx.fillStyle=INK;
+  gx.fillRect(x+w*0.55, midY-4, w*0.45, 7);          // body+head
+  gx.fillRect(x+w*0.9, midY-2, 6, 4);                // beak
+  const up=o.wing<10;
+  if(up){ gx.fillRect(x, midY-12, w*0.62, 6); }      // wings up
+  else  { gx.fillRect(x, midY+4, w*0.62, 6); }       // wings down
+}
+function drawGround(){
+  gx.strokeStyle=INK; gx.lineWidth=2; gx.beginPath(); gx.moveTo(0,groundY+1); gx.lineTo(GW,groundY+1); gx.stroke();
+  gx.fillStyle=INK; // pebbles
+  for(let i=0;i<GW;i+=14){ const o=((i*7+ (env.steps*2))%GW); gx.fillRect((i+ (env.steps%14))%GW, groundY+6+ (i%2?2:5), (i%3?2:3), 2); }
+}
+function drawClouds(){
+  gx.fillStyle='#d6d8db';
+  const ys=[40,78,58], xs0=[0.2,0.6,0.9];
+  for(let k=0;k<3;k++){ let cx=((xs0[k]*GW - cloudPhase*(0.3+k*0.1)) % (GW+80)); if(cx< -80) cx+=GW+80;
+    gx.fillRect(cx,ys[k],26,7); gx.fillRect(cx+6,ys[k]-5,16,6); }
+}
+function drawScore(){
+  gx.fillStyle=INK; gx.font='12px "Press Start 2P", monospace'; gx.textAlign='right';
+  const hi=String(Math.max(bestDist,env.steps)).padStart(5,'0');
+  const cur=String(env.steps).padStart(5,'0');
+  gx.fillText('HI '+hi+'  '+cur, GW-12, 26); gx.textAlign='left';
+}
+function drawLevel(){
+  gx.fillStyle=INK; gx.font='12px "Press Start 2P", monospace'; gx.textAlign='left';
+  gx.fillText('LEVEL '+env.level(), 14, 26);
+  const frac=((env.speed-0.012)/0.004)%1;            // progress toward the next level
+  gx.fillStyle='#e0e2e6'; gx.fillRect(14,33,96,5);
+  gx.fillStyle='#1a73e8'; gx.fillRect(14,33,96*frac,5);
+}
+function drawGame(){
+  gx.clearRect(0,0,GW,GH); gx.fillStyle='#fff'; gx.fillRect(0,0,GW,GH);
+  drawClouds(); drawGround();
+  for(const o of env.obs){ o.type? drawBird(o):drawCactus(o); }
+  drawDino(); drawScore(); drawLevel();
+}
+
+const cc=document.getElementById('curve'), cx2=cc.getContext('2d');
+let curveFollow=true, curveStart=0, curveLen=300;
+function syncCurveScroll(){
+  const n=history.length, len=Math.min(curveLen,Math.max(n,1)), maxS=Math.max(0,n-len);
+  const sc=document.getElementById('curveScroll');
+  if(curveFollow) curveStart=maxS; else curveStart=Math.min(curveStart,maxS);
+  if(sc){ sc.max=maxS; sc.value=curveStart; }
+}
+function drawCurve(){
+  const W=cc.width,H=cc.height,pad=34; cx2.clearRect(0,0,W,H); cx2.fillStyle='#fff'; cx2.fillRect(0,0,W,H);
+  cx2.font='10px JetBrains Mono'; cx2.fillStyle='#9aa0a6';
+  const n=history.length; if(n<2){ cx2.fillText('waiting for first episodes…',pad,H/2); return; }
+  const len=Math.min(curveLen,n), start=Math.max(0,Math.min(curveStart,n-len)), end=Math.min(n,start+len);
+  const hi=Math.max(...history,1), lo=0;                              // global y-scale so heights stay comparable while scrolling
+  const X=i=>pad+(W-pad-10)*((i-start)/Math.max(len-1,1)), Y=v=>H-pad-(H-pad-10)*((v-lo)/(hi-lo));
+  cx2.strokeStyle='#e4e6e9'; cx2.beginPath(); cx2.moveTo(pad,Y(0)); cx2.lineTo(W-10,Y(0)); cx2.stroke();
+  cx2.fillStyle='#9aa0a6'; cx2.fillText('0',12,Y(0)+3); cx2.fillText(hi.toFixed(0),12,Y(hi)+3);
+  cx2.strokeStyle='rgba(26,115,232,.20)'; cx2.beginPath();             // raw, faint
+  for(let i=start;i<end;i++){ (i===start)?cx2.moveTo(X(i),Y(history[i])):cx2.lineTo(X(i),Y(history[i])); } cx2.stroke();
+  cx2.strokeStyle='#1a73e8'; cx2.lineWidth=2; cx2.beginPath();         // moving average (30), from full history so it is right at the edge
+  for(let i=start;i<end;i++){ let s=0,c=0; for(let k=Math.max(0,i-29);k<=i;k++){s+=history[k];c++;} const m=s/c; (i===start)?cx2.moveTo(X(i),Y(m)):cx2.lineTo(X(i),Y(m)); }
+  cx2.stroke(); cx2.lineWidth=1;
+  cx2.fillStyle='#9aa0a6'; cx2.textAlign='left'; cx2.fillText('ep '+(start+1),pad,H-pad+15);
+  cx2.textAlign='right'; cx2.fillText('ep '+end,W-10,H-pad+15); cx2.textAlign='left';
+}
+
+const qrows=[...document.querySelectorAll('.qrow')];
+function drawQ(){
+  const mn=Math.min(...lastQ),mx=Math.max(...lastQ),rng=Math.max(mx-mn,1e-3);
+  qrows.forEach(row=>{ const a=+row.dataset.a;
+    row.querySelector('.fill').style.width=(((lastQ[a]-mn)/rng)*100)+'%';
+    row.querySelector('.val').textContent=lastQ[a].toFixed(2);
+    row.classList.toggle('chosen', a===lastAction && !humanCtrl); });
+}
+
+/* Death-by-level histogram: across recent runs, how far the dino gets before
+   crashing. The tall red bar is the wall it keeps hitting; watch it move right. */
+const lv=document.getElementById('levels'), lvx=lv.getContext('2d');
+function drawLevels(){
+  const W=lv.width,H=lv.height,pad=34; lvx.clearRect(0,0,W,H); lvx.fillStyle='#fff'; lvx.fillRect(0,0,W,H);
+  lvx.font='11px JetBrains Mono';
+  const shown=Math.max(8,bestLevel);
+  const counts=new Array(shown+1).fill(0);
+  for(const d of deathWindow){ if(d>=1&&d<=shown) counts[d]++; }
+  const maxc=Math.max(...counts,1);
+  let wall=1,wmax=-1; for(let l=1;l<=shown;l++){ if(counts[l]>wmax){ wmax=counts[l]; wall=l; } }
+  const bw=(W-pad-14)/shown;
+  lvx.strokeStyle='#e4e6e9'; lvx.beginPath(); lvx.moveTo(pad,H-pad); lvx.lineTo(W-6,H-pad); lvx.stroke();
+  for(let l=1;l<=shown;l++){
+    const x=pad+(l-1)*bw+bw*0.18, w=bw*0.64, h=(H-pad-20)*(counts[l]/maxc);
+    lvx.fillStyle = (counts[l]>0 && l===wall) ? '#d93025' : (l<=bestLevel ? '#b6bbc2' : '#e7e9ec');
+    lvx.fillRect(x,H-pad-h,w,h);
+    if(counts[l]>0){ lvx.fillStyle='#3c4043'; lvx.textAlign='center'; lvx.fillText(counts[l], x+w/2, H-pad-h-6); }
+    lvx.fillStyle = l===bestLevel ? '#1a73e8' : '#9aa0a6'; lvx.textAlign='center';
+    lvx.fillText('L'+l, x+w/2, H-pad+16); lvx.textAlign='left';
+  }
+  if(deathWindow.length){
+    const bx=pad+(bestLevel-1)*bw+bw*0.5;
+    lvx.strokeStyle='#1a73e8'; lvx.setLineDash([3,3]); lvx.beginPath(); lvx.moveTo(bx,16); lvx.lineTo(bx,H-pad); lvx.stroke(); lvx.setLineDash([]);
+    lvx.fillStyle='#1a73e8'; lvx.textAlign='center'; lvx.fillText('furthest', bx, 12); lvx.textAlign='left';
+  }
+  document.getElementById('lvNow').textContent='L'+curLevel;
+  document.getElementById('lvWall').textContent= deathWindow.length? 'L'+wall : 'L1';
+  document.getElementById('lvBest').textContent='L'+bestLevel;
+}
+
+/* ============================================================
+   CHECKPOINTS + FROZEN EVALUATION
+   Snapshot = a frozen copy of the weights at a moment in training.
+   Evaluation = play each snapshot with learning OFF and ε = 0,
+   averaged over many episodes, so the comparison is fair.
+   ============================================================ */
+let checkpoints=[], autoCk=false, autoCkEvery=1000, lastCkEp=0;
+let evaluating=false, evalProgress=0, evalResults=null;
+const copyW=W=>W.map(L=>L.map(r=>r.slice()));
+const copyB=b=>b.map(r=>r.slice());
+
+function snapshot(label){
+  checkpoints.push({ label: label||('ep '+episode), episode, gstep, W: copyW(q.W), b: copyB(q.b) });
+  renderCheckpoints();
+}
+function renderCheckpoints(){
+  const el=document.getElementById('cklist');
+  if(!checkpoints.length){ el.textContent='No checkpoints saved yet.'; return; }
+  el.innerHTML=checkpoints.map((c,i)=>'<span class="ck-chip">#'+(i+1)+' · <b>'+c.label+'</b></span>').join('');
+}
+
+async function evaluateAll(){
+  if(evaluating || !checkpoints.length) return;
+  evaluating=true; const wasRunning=running; running=false; document.getElementById('run').textContent='Start training';
+  const N=Math.max(5, +document.getElementById('evaln').value||30);
+  const net=new MLP([IN,64,NA]);   // a throwaway network we load each snapshot into
+  const e2=new Dino();             // a separate env so training state is untouched
+  const res=[];
+  for(let ci=0;ci<checkpoints.length;ci++){
+    const ck=checkpoints[ci]; net.W=ck.W; net.b=ck.b;   // load frozen weights
+    let tot=0,best=0,worst=1e9;
+    for(let k=0;k<N;k++){
+      let s=e2.reset(),d=false,c=0;
+      while(!d){ const a=argmax(net.forward(s).out); const [s2,,dn,cc]=e2.step(a); c+=cc; s=s2; d=dn; } // greedy, ε=0
+      tot+=c; best=Math.max(best,c); worst=Math.min(worst,c);
+      evalProgress=(ci+(k+1)/N)/checkpoints.length;
+      document.getElementById('evalprog').textContent='evaluating… '+Math.round(evalProgress*100)+'%';
+      if((k&3)===0) await new Promise(r=>setTimeout(r)); // yield so the page stays responsive
+    }
+    res.push({ label:ck.label, avg:tot/N, best, worst });
+  }
+  evalResults=res; evaluating=false; running=wasRunning;
+  document.getElementById('run').textContent=running?'Pause':'Start training';
+  document.getElementById('evalprog').textContent='done · '+checkpoints.length+' checkpoints × '+N+' episodes each';
+  drawCompare();
+}
+
+const cmp=document.getElementById('compare'), cmx=cmp.getContext('2d');
+function drawCompare(){
+  const W=cmp.width,H=cmp.height,pad=44; cmx.clearRect(0,0,W,H); cmx.fillStyle='#fff'; cmx.fillRect(0,0,W,H);
+  cmx.font='11px JetBrains Mono';
+  if(!evalResults){ cmx.fillStyle='#9aa0a6'; cmx.fillText('Snapshot some checkpoints, then Evaluate all to compare them here.',pad,H/2); return; }
+  const r=evalResults, n=r.length, maxv=Math.max(...r.map(x=>x.best),1);
+  const bw=(W-pad-14)/n, bestIdx=r.reduce((bi,x,i,a)=>x.avg>a[bi].avg?i:bi,0);
+  const Y=v=>H-pad-(H-pad-22)*(v/maxv);
+  cmx.strokeStyle='#e4e6e9'; cmx.beginPath(); cmx.moveTo(pad,H-pad); cmx.lineTo(W-6,H-pad); cmx.stroke();
+  cmx.fillStyle='#9aa0a6'; cmx.fillText(maxv.toFixed(0),10,Y(maxv)+4); cmx.fillText('0',20,H-pad+4);
+  cmx.save(); cmx.translate(13,H/2); cmx.rotate(-Math.PI/2); cmx.textAlign='center'; cmx.fillText('avg cleared',0,0); cmx.restore();
+  for(let i=0;i<n;i++){
+    const x=pad+i*bw+bw*0.18, w=bw*0.64;
+    cmx.strokeStyle='#c9ccd1'; cmx.beginPath(); cmx.moveTo(x+w/2,Y(r[i].best)); cmx.lineTo(x+w/2,Y(r[i].worst)); cmx.stroke();
+    cmx.fillStyle = i===bestIdx ? '#1a73e8' : '#b6bbc2';
+    cmx.fillRect(x,Y(r[i].avg),w,H-pad-Y(r[i].avg));
+    cmx.fillStyle='#3c4043'; cmx.textAlign='center'; cmx.fillText(r[i].avg.toFixed(1), x+w/2, Y(r[i].avg)-6);
+    cmx.fillStyle='#9aa0a6'; cmx.fillText(r[i].label, x+w/2, H-pad+16); cmx.textAlign='left';
+  }
+  cmx.fillStyle='#1a73e8'; cmx.textAlign='right'; cmx.fillText('best on average', W-10, 16); cmx.textAlign='left';
+}
+
+/* ============================================================
+   7. UI WIRING
+   ============================================================ */
+const $=id=>document.getElementById(id);
+function stats(){
+  $('ep').textContent=episode; $('clast').textContent=lastClears;
+  $('best').textContent=bestDist; $('eps').textContent=eps.toFixed(2);
+  $('gstep').textContent=gstep.toLocaleString(); $('buf').textContent=buffer.length.toLocaleString();
+}
+let stepsPerFrame=30;
+function frame(){
+  frameTick++; cloudPhase+=0.6;
+  if(running){ for(let i=0;i<stepsPerFrame;i++) trainStep(); }
+  curLevel=env.level();
+  syncCurveScroll();
+  drawGame(); drawCurve(); drawQ(); drawLevels(); stats();
+  requestAnimationFrame(frame);
+}
+$('run').addEventListener('click',()=>{ running=!running; $('run').textContent=running?'Pause':'Start training'; });
+$('reset').addEventListener('click',()=>{ newAgent(); env.reset(); history.length=0; episode=0; epClears=0; lastClears=0; bestDist=0; lastCkEp=0; lastQ=[0,0,0]; deathWindow=[]; bestLevel=1; lastLevel=1; });
+$('speed').addEventListener('input',e=>{ stepsPerFrame=+e.target.value; $('speedv').textContent=stepsPerFrame+' steps/f'; });
+$('human').addEventListener('change',e=>{ humanCtrl=e.target.checked; });
+$('curveFollow').addEventListener('change',e=>{ curveFollow=e.target.checked; });
+$('curveZoom').addEventListener('input',e=>{ curveLen=+e.target.value; $('curveZoomv').textContent=curveLen; });
+$('curveScroll').addEventListener('input',e=>{ curveFollow=false; $('curveFollow').checked=false; curveStart=+e.target.value; });
+addEventListener('keydown',e=>{ if(e.code==='Space'){humanAction=1;e.preventDefault();} else if(e.key==='ArrowDown')humanAction=2; });
+addEventListener('keyup',e=>{ if(e.code==='Space'||e.key==='ArrowDown')humanAction=0; });
+
+$('snap').addEventListener('click',()=>snapshot());
+$('clearck').addEventListener('click',()=>{ checkpoints=[]; evalResults=null; lastCkEp=episode; renderCheckpoints(); drawCompare(); document.getElementById('evalprog').textContent=''; });
+$('autock').addEventListener('change',e=>{ autoCk=e.target.checked; lastCkEp=episode; });
+$('ckevery').addEventListener('change',e=>{ autoCkEvery=Math.max(50,+e.target.value||1000); });
+$('evalbtn').addEventListener('click',evaluateAll);
+
+function clearLevelStats(){ deathWindow=[]; bestLevel=1; lastLevel=1; }
+function updateFix(){ const L=+$('fixlvl').value; cfg.fixedSpeed=0.012+(L-1)*0.004+0.002; $('fixlvlv').textContent='L'+L; if(!cfg.ramp) env.speed=cfg.fixedSpeed; }
+$('rampchk').addEventListener('change',e=>{ cfg.ramp=e.target.checked; $('fixlvl').disabled=cfg.ramp; $('fixwrap').style.opacity=cfg.ramp?0.45:1; updateFix(); clearLevelStats(); env.reset(); });
+$('fixlvl').addEventListener('input',updateFix);
+$('fixlvl').addEventListener('change',()=>{ clearLevelStats(); env.reset(); });
+$('capn').addEventListener('change',e=>{ cfg.cap=Math.max(500,Math.min(20000,+e.target.value||6000)); });
+updateFix();
+
+renderCheckpoints(); drawCompare(); drawLevels();
+
+newAgent(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
