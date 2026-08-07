@@ -30,7 +30,7 @@ tags:
 
 ### Data
 
-> In conventional supervised learning the data is the starting point. You get a dataset, and the goal is to train a model to fit it: to find a predictable pattern within the data itself. Reinforcement learning does not work that way. There is no dataset. The agent generates its own as it plays, and that data changes every time the agent changes. The data can be thought of as a flow of moments. Each moment captures four things: the state the dino was in, the action it took, the reward it received, and the state that followed. 
+> In conventional supervised learning the data is the starting point. You get a dataset, and the goal is to train a model to fit it. To find a predictable pattern within the data itself. Reinforcement learning does not work that way. There is no dataset. The agent generates its own as it plays, and that data changes every time the agent changes. The data can be thought of as a flow of moments. Each moment captures four things: the state the dino was in, the action it took, the reward it received, and the state that followed. 
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
