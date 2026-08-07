@@ -17,22 +17,20 @@ tags:
 ##### How does a machine learn a game when nobody teaches it the rules?
 
 <p align="center">
-  <img src="/assets/breakout-go.png" loading="lazy" decoding="async">
+  <img src="/assets/breakout-go-comp.png" loading="lazy" decoding="async">
 </p>
 
 > A few weeks ago, I rewatched the DeepMind documentary about [AlphaGo](https://www.alphagomovie.com/). It follows the AI system that beat the world's best player at Go, a game long thought too intuitive for machines. Before they created AlphaGo, they built a prototype to prove the concept. an Agent learning to play Atari Breakout from nothing but the raw screen and the score. No rules, no strategy, no idea what the paddle was for. Left running for a long period, it found a tunnelling trick its own creators had not thought of. I found this interesting and thought about building something similar to understand how it works. 
 
 <p align="center">
-  <img src="/assets/chrome-dino-hero.avif" loading="lazy" decoding="async">
+  <img src="/assets/dino-chrome.png" loading="lazy" decoding="async">
 </p>
 
 > A few days ago my internet dropped and Chrome offered me its small offline [dinosaur](https://en.wikipedia.org/wiki/Dinosaur_Game) to pass the time. I played it longer than I should admit. I got the idea that it might be similar to Breakout. One agent, one tiny world, three things it can do, and a score that only climbs if it survives. A clean agent and environment loop, simple enough to build from scratch and watch learn. So I rebuilt the Chrome dino game and used a reinforcement learning approach to help it play, in the browser. The point was to understand it through implementation, one piece at a time.
 
 ### Data
 
-> In conventional supervised learning the data is the starting point. You get a dataset, and the goal is to train a model to fit it: to find a predictable pattern within the data itself. Reinforcement learning does not work that way. There is no dataset. The agent generates its own as it plays, and that data changes every time the agent changes.
-
-> The data can be thought of as a flow of moments. Each moment captures four things: the state the dino was in, the action it took, the reward it received, and the state that followed.
+> In conventional supervised learning the data is the starting point. You get a dataset, and the goal is to train a model to fit it: to find a predictable pattern within the data itself. Reinforcement learning does not work that way. There is no dataset. The agent generates its own as it plays, and that data changes every time the agent changes. The data can be thought of as a flow of moments. Each moment captures four things: the state the dino was in, the action it took, the reward it received, and the state that followed. 
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -505,7 +503,7 @@ tags:
   <img src="/assets/dqn-act-and-learn.svg" alt="dqn" loading="lazy" decoding="async">
 </p>
 
-> Underneath, the learning half is a normal training loop, the kind any neural network runs. The input goes forward through the network and out comes a prediction. You score that prediction against a target, and the gap between them is the loss. The loss flows back through the network, the optimizer nudges the numbers to shrink it, and you go again. In supervised learning the target is easy: it's the label in your dataset. A DQN has no labels, so it has to build its own target. This part took me a while to get. The target is the reward it just earned plus its own guess of how good the next state is, a thing called the Bellman target: r + gamma · max Q(s', a'). Swap the label for that guess, and this half of the picture is the same loop as any other. The diagram above adds the other half: the agent playing to produce those moments, and the buffer that links the two.
+> Underneath, the learning half works like training any neural network. The network makes a prediction, you compare it to a target, and the gap is the error it tries to shrink. The tricky part is where the target comes from. In most machine learning it's the labelled answer in your data, but a DQN has none, so it builds its own from the reward it just earned plus a guess of how good the next state is. This is the Bellman target: r + gamma · max Q(s', a'). I don't fully follow the math yet, but the idea I do follow is that the network learns partly from its own guesses. The diagram above shows the other half: the agent playing to produce these moments, and the buffer that connects the two.
 
 ##### The network
 > At the centre of both loops is a tiny neural network. Seven inputs, one hidden layer of 64 units, three outputs. The three outputs are its guess of the future reward for each move: run, jump, duck. To play, it reads those three numbers and picks the biggest.
@@ -843,6 +841,6 @@ tags:
 -----
 References
 - [AlphaGo](https://www.alphagomovie.com/) - the DeepMind documentary free to watch on Youtube
-- [DQN Breakout](https://www.youtube.com/watch?v=TmPfTpjtdgg) - video showing improvement in the performance of DQN over training
+- [DQN Breakout](https://www.youtube.com/watch?v=TmPfTpjtdgg) - video showing improvement in Breakout using DQN
 - [Deep Q-Network](https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf) - paper with initial DQN algorithm
-- [Dinosaur Game](https://en.wikipedia.org/wiki/Dinosaur_Game) - the environment, available whenever your internet drops
+- [Dinosaur Game](https://en.wikipedia.org/wiki/Dinosaur_Game) - the Dino Chrome game
