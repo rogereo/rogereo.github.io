@@ -814,10 +814,10 @@ tags:
 
 ### Evaluation
 
-#### Approach
+##### Approach
 > To test whether it was actually learning, I set up a small experiment. I ran it for 10,000 episodes with the difficulty ramping up over time. Every 1,000 episodes I saved a snapshot of the network, giving me ten checkpoints. Then I tested each one frozen, with exploration off, over 100 episodes, so every checkpoint faced the same fair test
 
-#### Results
+##### Results
 <p align="center">
   <img src="/assets/checkpoints.png" loading="lazy" decoding="async">
 </p>
