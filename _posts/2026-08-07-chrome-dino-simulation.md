@@ -831,7 +831,7 @@ tags:
   <img src="/assets/deployement.png" loading="lazy" decoding="async">
 </p>
 
-[Download it and train your own dino](/assets/dqn-dino-console.html)
+[Try it live: train your own dino](/assets/dqn-dino-console.html)
 
 > The page is interactive. You can start and pause training, speed it up, take the controls yourself to feel the task the network is learning, snapshot weights, run the frozen evaluation, and scroll the learning curve back to the first episode. The aim is to watch the dino learn and improve over time.
 
