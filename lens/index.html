@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>lens</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#F5F5F4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="lens">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --stone-100:#F5F5F4;
+    --stone-200:#E7E5E4;
+    --stone-300:#D6D3D1;
+    --stone-400:#A8A29E;
+    --stone-500:#78716C;
+    --stone-900:#1C1917;
+    --ink:#1C1917;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--stone-100);color:var(--ink);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;padding:calc(clamp(28px,6vw,80px) + env(safe-area-inset-top)) calc(clamp(20px,6vw,80px) + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(clamp(20px,6vw,80px) + env(safe-area-inset-left))}
+  .wrap{max-width:940px;margin:0 auto}
+
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--stone-500)}
+  .wordmark{font-weight:900;font-size:clamp(22px,4vw,28px);letter-spacing:-.02em;line-height:1;margin-top:6px}
+
+  .stage{margin-top:clamp(48px,10vh,120px)}
+  .field{position:relative}
+  #thing{
+    width:100%;border:0;outline:0;background:transparent;color:var(--ink);
+    font-family:"Inter",sans-serif;font-weight:900;letter-spacing:-.03em;line-height:1.02;
+    font-size:clamp(40px,9vw,92px);padding:0 0 14px;caret-color:var(--ink);
+  }
+  #thing{-webkit-appearance:none;appearance:none;border-radius:0}
+  #thing::-webkit-search-cancel-button,#thing::-webkit-search-decoration{-webkit-appearance:none;display:none}
+  #thing::placeholder{color:var(--stone-300)}
+  .rule{height:1px;background:var(--stone-300);transform-origin:left;transition:background .25s ease,height .25s ease}
+  #thing:focus + .rule{background:var(--ink);height:2px}
+  .hint{margin-top:14px;font-size:14px;color:var(--stone-500)}
+  .hint b{font-weight:600;color:var(--stone-900)}
+
+  /* local model panel */
+  .panel{margin-top:22px;border:1px solid var(--stone-300);padding:14px 16px;max-width:720px}
+  .panel-head{display:flex;align-items:center;gap:12px}
+  .switch{position:relative;width:38px;height:20px;border:1px solid var(--ink);background:var(--stone-100);border-radius:999px;cursor:pointer;padding:0;transition:background .18s ease}
+  .switch[aria-checked="true"]{background:var(--ink)}
+  .switch .knob{position:absolute;top:50%;left:2px;transform:translateY(-50%);width:14px;height:14px;border-radius:50%;background:var(--ink);transition:left .18s ease,background .18s ease}
+  .switch[aria-checked="true"] .knob{left:20px;background:var(--stone-100)}
+  .switch:focus-visible{outline:0;box-shadow:0 0 0 2px var(--stone-100),0 0 0 4px var(--ink)}
+  .switch-state{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--stone-500)}
+  .model-row{margin-top:14px}
+  .model-row.off{display:none}
+  .panel-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .kicker2{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone-500)}
+  #model{font-family:var(--mono);font-size:12px;border:1px solid var(--stone-300);background:var(--stone-100);color:var(--ink);padding:6px 8px;border-radius:0;max-width:240px}
+  #model optgroup{font-family:var(--mono)}
+  .btn{font-family:var(--mono);font-size:12px;letter-spacing:.04em;border:1px solid var(--ink);background:var(--ink);color:var(--stone-100);padding:7px 16px;cursor:pointer}
+  .btn:hover:not(:disabled){background:transparent;color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .pstate{font-family:var(--mono);font-size:11px;color:var(--stone-500);flex:1 1 200px;min-width:160px}
+  .bar{height:2px;background:var(--stone-200);margin-top:12px;display:none}
+  .bar.on{display:block}
+  #barfill{display:block;height:100%;width:0;background:var(--ink);transition:width .3s ease}
+
+  .intro{margin-top:30px;max-width:560px;font-size:16px;line-height:1.6;color:var(--stone-500)}
+  .intro b{font-weight:600;color:var(--stone-900)}
+
+  .results{margin-top:clamp(40px,8vh,64px);display:none}
+  .results.on{display:block}
+
+  .section{margin-top:42px}
+  .section:first-child{margin-top:0}
+  .head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .head .num{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--stone-400)}
+  .head .label{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone-900)}
+  .head .gloss{font-size:13px;color:var(--stone-500)}
+
+  .grid{display:flex;flex-wrap:wrap;gap:10px}
+
+  .tile{
+    appearance:none;border:1px solid var(--stone-300);background:transparent;color:var(--ink);
+    text-align:left;cursor:pointer;padding:13px 16px;min-width:0;
+    display:flex;flex-direction:column;gap:5px;font-family:inherit;
+    transition:background .14s ease,color .14s ease,border-color .14s ease;
+  }
+  .tile .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--stone-400);margin-bottom:1px}
+  .tile .name{font-weight:600;font-size:15px;letter-spacing:-.01em}
+  .tile .q{font-family:var(--mono);font-size:11.5px;color:var(--stone-500);transition:color .14s ease}
+  .tile:hover,.tile:focus-visible{background:var(--ink);color:var(--stone-100);border-color:var(--ink);outline:0}
+  .tile:hover .q,.tile:focus-visible .q{color:var(--stone-400)}
+  .tile:focus-visible{box-shadow:0 0 0 2px var(--stone-100),0 0 0 4px var(--ink)}
+
+  /* recommended tile: inverted, leads each category */
+  .tile.rec{background:var(--ink);color:var(--stone-100);border-color:var(--ink)}
+  .tile.rec .q{color:var(--stone-400)}
+  .tile.rec .tag{color:var(--stone-400)}
+  .tile.rec:hover,.tile.rec:focus-visible{background:transparent;color:var(--ink);border-color:var(--ink)}
+  .tile.rec:hover .q,.tile.rec:focus-visible .q{color:var(--stone-500)}
+  .tile.rec:hover .tag,.tile.rec:focus-visible .tag{color:var(--stone-400)}
+
+  .tile.rec.pending{cursor:default}
+  .tile.rec.pending .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--stone-400);animation:pulse 1s ease-in-out infinite;vertical-align:middle;margin-right:7px}
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+  .recnote{font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--stone-500);margin-bottom:8px;word-break:break-word}
+
+  .hist{margin-top:56px;border-top:1px solid var(--stone-200);padding-top:18px;display:none}
+  .hist-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .hist-count{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--stone-500)}
+  .hist-count b{color:var(--stone-900);font-weight:600}
+  .hist-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .linkbtn{font-family:var(--mono);font-size:11px;letter-spacing:.06em;border:1px solid var(--stone-300);background:transparent;color:var(--ink);padding:6px 12px;cursor:pointer;transition:background .14s,color .14s,border-color .14s}
+  .linkbtn:hover{background:var(--ink);color:var(--stone-100);border-color:var(--ink)}
+  .hist-panel{display:none;margin-top:20px}
+  .hist-panel.on{display:block}
+  .hist-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  @media(max-width:640px){.hist-grid{grid-template-columns:1fr}}
+  .hist-sub{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone-400);margin-bottom:12px}
+  .freq{display:flex;flex-direction:column;gap:8px}
+  .freq-row{display:flex;align-items:center;gap:10px;font-size:13px}
+  .freq-row .term{flex:0 0 auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--stone-900)}
+  .freq-row .barwrap{flex:1 1 auto;height:6px;background:var(--stone-200)}
+  .freq-row .barfill2{display:block;height:100%;background:var(--ink)}
+  .freq-row .n{font-family:var(--mono);font-size:11px;color:var(--stone-500);flex:0 0 auto}
+  .recent{display:flex;flex-direction:column;max-height:320px;overflow:auto}
+  .recent-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--stone-200);font-size:13px}
+  .recent-row .rq{color:var(--stone-900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .recent-row .rt{font-family:var(--mono);font-size:11px;color:var(--stone-400);white-space:nowrap}
+  .hist-note{font-family:var(--mono);font-size:11px;color:var(--stone-400);margin-top:16px;line-height:1.5}
+
+  .foot{margin-top:64px;padding-top:20px;border-top:1px solid var(--stone-200);font-size:12.5px;color:var(--stone-400);line-height:1.6}
+  .foot code{font-family:var(--mono);color:var(--stone-500)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .reveal{animation:rise .42s cubic-bezier(.2,.7,.2,1) both}
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">see how anything is built</div>
+  <div class="wordmark">lens</div>
+
+  <div class="stage">
+    <div class="field">
+      <input id="thing" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="information, shoe, entropy, fiber optic cable" aria-label="Type any system">
+      <div class="rule"></div>
+    </div>
+    <div class="hint">Press <b>enter</b>. Each tile opens Google Images in a new tab.</div>
+
+    <div class="panel" id="panel">
+      <div class="panel-head">
+        <span class="kicker2">ai picks</span>
+        <button class="switch" id="toggle" role="switch" aria-checked="true" aria-label="Toggle AI picks"><span class="knob"></span></button>
+        <span class="switch-state" id="togglelabel">on</span>
+      </div>
+      <div class="model-row" id="modelrow">
+        <div class="panel-row">
+          <span class="kicker2">local model</span>
+          <select id="model" aria-label="Choose a model"></select>
+          <button id="load" class="btn">Load</button>
+          <span class="pstate" id="pstate">Optional. Runs a small model in your browser. Downloads once, then works offline. Switch any time.</span>
+        </div>
+        <div class="bar" id="bar"><span id="barfill"></span></div>
+      </div>
+    </div>
+
+    <p class="intro" id="intro">
+      Type any system and the lens hands you the searches that reveal how it is built,
+      so you can <b>see it before you read about it</b>. Load a local model and it adds
+      one sharpened pick to the front of each category, tuned to what your word actually means.
+    </p>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <div class="hist" id="hist">
+    <div class="hist-bar">
+      <span class="hist-count" id="histcount"><b>0</b> logged</span>
+      <span class="hist-actions">
+        <button class="linkbtn" id="histview">history</button>
+        <button class="linkbtn" id="histexport">export</button>
+        <button class="linkbtn" id="histimport">import</button>
+        <button class="linkbtn" id="histclear">clear</button>
+        <input type="file" id="histfile" accept="application/json" style="display:none">
+      </span>
+    </div>
+    <div class="hist-panel" id="histpanel">
+      <div class="hist-grid">
+        <div>
+          <div class="hist-sub">most searched</div>
+          <div class="freq" id="freq"></div>
+        </div>
+        <div>
+          <div class="hist-sub">recent</div>
+          <div class="recent" id="recent"></div>
+        </div>
+      </div>
+      <div class="hist-note" id="histstat"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Built on Google Images. The formula underneath every tile is <code>[thing] + [view type] + diagram</code>.
+    Picks run on a small local model via WebGPU, in your browser. Nothing leaves the page.
+  </div>
+</div>
+
+<script>
+const VIEWS = [
+  { key:"principles", label:"First principles", gloss:"the core idea, reasoned from the ground up", lenses:[
+    { name:"First principles", q:t=>`first principles of ${t}` },
+    { name:"Concept map", q:t=>`${t} concept map` },
+    { name:"Fundamentals", q:t=>`${t} fundamentals diagram` },
+    { name:"Underlying theory", q:t=>`${t} theory diagram` },
+  ]},
+  { key:"function", label:"Function", gloss:"how it works and how it is made", lenses:[
+    { name:"How it works", q:t=>`how ${t} works diagram` },
+    { name:"Manufacturing", q:t=>`${t} manufacturing process diagram` },
+  ]},
+  { key:"structure", label:"Structure", gloss:"what it is made of", lenses:[
+    { name:"Anatomy", q:t=>`anatomy of ${t}` },
+    { name:"Labeled", q:t=>`${t} labeled diagram` },
+    { name:"Parts", q:t=>`${t} parts diagram` },
+  ]},
+  { key:"system", label:"System", gloss:"how the parts connect", lenses:[
+    { name:"Internal components", q:t=>`${t} internal components diagram` },
+    { name:"Architecture", q:t=>`${t} architecture diagram` },
+    { name:"Block diagram", q:t=>`${t} block diagram` },
+    { name:"Schematic", q:t=>`${t} schematic diagram` },
+  ]},
+  { key:"inside", label:"Inside", gloss:"sliced open and pulled apart", lenses:[
+    { name:"Cutaway", q:t=>`${t} cutaway diagram` },
+    { name:"Cross-section", q:t=>`${t} cross section diagram` },
+    { name:"Exploded view", q:t=>`${t} exploded view diagram` },
+  ]},
+];
+
+const $ = s => document.querySelector(s);
+const results = $("#results");
+const input   = $("#thing");
+const intro   = $("#intro");
+const modelSel= $("#model");
+const loadBtn = $("#load");
+const pstate  = $("#pstate");
+const bar     = $("#bar");
+const barfill = $("#barfill");
+const toggle      = $("#toggle");
+const togglelabel = $("#togglelabel");
+const modelrow    = $("#modelrow");
+
+const imgUrl = q => "https://www.google.com/search?udm=2&q=" + encodeURIComponent(q);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let webllm = null;
+let engine = null;
+let engineReady = false;
+let aiEnabled = true;
+let loadedId = null;
+let pickTag = "AI pick";
+let searchId = 0;
+let currentGrids = {};
+
+function tile(name, query, rec){
+  const b = document.createElement("button");
+  b.className = "tile" + (rec ? " rec" : "");
+  const tag = rec ? `<span class="tag">${esc(pickTag)}</span>` : "";
+  b.innerHTML = tag + `<span class="name">${esc(name)}</span><span class="q">${esc(query)}</span>`;
+  b.addEventListener("click", () => window.open(imgUrl(query), "_blank", "noopener"));
+  return b;
+}
+
+function section(labelHTML, glossHTML, num){
+  const sec = document.createElement("div");
+  sec.className = "section reveal";
+  const head = document.createElement("div");
+  head.className = "head";
+  const numHTML = num ? `<span class="num">${String(num).padStart(2,"0")}</span>` : "";
+  head.innerHTML = numHTML + `<span class="label">${labelHTML}</span>` + (glossHTML ? `<span class="gloss">${glossHTML}</span>` : "");
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  sec.appendChild(head);
+  sec.appendChild(grid);
+  return { sec, grid };
+}
+
+function render(thing){
+  const t = thing.trim();
+  if(!t) return;
+  HIST.add(t);
+  updateHistUI();
+  intro.style.display = "none";
+  results.innerHTML = "";
+  results.classList.add("on");
+  currentGrids = {};
+  const myId = ++searchId;
+
+  VIEWS.forEach((v, i) => {
+    const { sec, grid } = section(v.label, v.gloss, i + 1);
+    for(const l of v.lenses) grid.appendChild(tile(l.name, l.q(t)));
+    results.appendChild(sec);
+    currentGrids[v.key] = grid;
+  });
+
+  if(aiEnabled && engineReady) recommend(t, myId);
+}
+
+async function recommend(thing, myId){
+  const KEYS = ["principles","function","structure","system","inside"];
+
+  const pend = {};
+  for(const key of KEYS){
+    const g = currentGrids[key];
+    if(!g) continue;
+    const p = document.createElement("div");
+    p.className = "tile rec pending";
+    p.innerHTML = `<span class="tag">${esc(pickTag)}</span><span class="name"><span class="dot"></span>thinking</span>`;
+    g.insertBefore(p, g.firstChild);
+    pend[key] = p;
+  }
+
+  const sys = "You write Google Images search queries that surface clear, labeled diagrams. You answer with one JSON object and nothing else.";
+  const user =
+`Subject: "${thing}"
+
+For each lens below, give the single best Google Images search query for this subject. Read the subject's most likely meaning and use real domain vocabulary. Each query is a short phrase people actually search, usually ending in "diagram" or a view type. If a lens does not fit the subject, give the closest genuinely useful query instead.
+
+Lenses:
+- principles: the fundamental idea, underlying theory, or first-principles view (concept map, theory diagram, foundational model). Especially useful for abstract concepts.
+- function: what it does / how it works
+- structure: what it is made of, its parts
+- system: how the parts connect (architecture, block, schematic)
+- inside: sliced open, cross section, exploded view
+
+Answer with only this JSON object, filled in. No explanation, no reasoning, no extra text:
+{"principles":"...","function":"...","structure":"...","system":"...","inside":"..."}`;
+
+  try{
+    const out = await engine.chat.completions.create({
+      messages:[{ role:"system", content:sys }, { role:"user", content:user }],
+      temperature:0.2,
+      max_tokens:320
+    });
+    if(myId !== searchId) return;
+
+    let txt = (out.choices && out.choices[0] && out.choices[0].message.content) || "";
+    txt = txt.replace(/<think>[\s\S]*?<\/think>/gi, "");
+    const match = txt.match(/\{[\s\S]*\}/);
+    const rec = JSON.parse(match ? match[0] : txt);
+
+    for(const key of KEYS){
+      const g = currentGrids[key];
+      const q = rec[key];
+      if(pend[key]) pend[key].remove();
+      if(g && q && typeof q === "string" && q.trim()){
+        g.insertBefore(tile("Recommended", q.trim(), true), g.firstChild);
+      }
+    }
+  }catch(e){
+    if(myId !== searchId) return;
+    for(const key in pend){ if(pend[key]) pend[key].remove(); }
+    const note = document.createElement("div");
+    note.className = "recnote";
+    note.textContent = "Pick unavailable (" + (e && e.message ? e.message : String(e)) + "). The grid below still works.";
+    results.insertBefore(note, results.firstChild);
+    console.error("recommendation error:", e);
+  }
+}
+
+/* ---- enable / disable the AI layer ---- */
+function clearPicks(){
+  results.querySelectorAll(".tile.rec, .recnote").forEach(el => el.remove());
+}
+
+function rerunPicks(){
+  if(!aiEnabled || !engineReady) return;
+  const t = input.value.trim();
+  if(!t || !results.classList.contains("on")) return;
+  clearPicks();
+  recommend(t, ++searchId);
+}
+
+function setAi(on){
+  aiEnabled = on;
+  toggle.setAttribute("aria-checked", on ? "true" : "false");
+  togglelabel.textContent = on ? "on" : "off";
+  modelrow.classList.toggle("off", !on);
+  if(on) rerunPicks();
+  else { searchId++; clearPicks(); }
+}
+
+toggle.addEventListener("click", () => setAi(!aiEnabled));
+
+/* ---- model catalogue: a compute-efficient frontier to test ---- */
+const CURATED = [
+  ["Ultra-light","Qwen2.5-0.5B-Instruct-q4f16_1-MLC","Qwen2.5 0.5B","~0.4 GB"],
+  ["Ultra-light","Qwen3-0.6B-q4f16_1-MLC","Qwen3 0.6B","~0.5 GB"],
+  ["Ultra-light","Llama-3.2-1B-Instruct-q4f16_1-MLC","Llama 3.2 1B","~0.8 GB"],
+  ["Ultra-light","SmolLM2-1.7B-Instruct-q4f16_1-MLC","SmolLM2 1.7B","~1.0 GB"],
+  ["Balanced","Qwen2.5-1.5B-Instruct-q4f16_1-MLC","Qwen2.5 1.5B","~1.0 GB"],
+  ["Balanced","Qwen3-1.7B-q4f16_1-MLC","Qwen3 1.7B","~1.1 GB"],
+  ["Balanced","gemma-2-2b-it-q4f16_1-MLC","Gemma 2 2B","~1.4 GB"],
+  ["Balanced","Llama-3.2-3B-Instruct-q4f16_1-MLC","Llama 3.2 3B","~1.9 GB"],
+  ["Heavier","Qwen2.5-3B-Instruct-q4f16_1-MLC","Qwen2.5 3B","~1.9 GB"],
+  ["Heavier","Phi-3.5-mini-instruct-q4f16_1-MLC","Phi-3.5 mini","~2.2 GB"],
+  ["Heavier","Qwen3-4B-q4f16_1-MLC","Qwen3 4B","~2.4 GB"],
+];
+const DEFAULT_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+
+function labelFor(id){
+  const row = CURATED.find(r => r[1] === id);
+  return row ? row[2] : id;
+}
+
+function buildOptions(availableSet){
+  const prev = modelSel.value;
+  modelSel.innerHTML = "";
+  const groups = {};
+  for(const [grp,id,label,size] of CURATED){
+    if(availableSet && !availableSet.has(id)) continue;
+    if(!groups[grp]){
+      const og = document.createElement("optgroup");
+      og.label = grp;
+      groups[grp] = og;
+      modelSel.appendChild(og);
+    }
+    const o = document.createElement("option");
+    o.value = id;
+    o.textContent = `${label} · ${size}`;
+    groups[grp].appendChild(o);
+  }
+  const opts = Array.from(modelSel.options).map(o => o.value);
+  if(prev && opts.includes(prev)) modelSel.value = prev;
+  else if(opts.includes(DEFAULT_MODEL)) modelSel.value = DEFAULT_MODEL;
+}
+
+buildOptions(null); // show full curated list immediately
+
+function progressCb(r){
+  const pct = Math.round((r.progress || 0) * 100);
+  barfill.style.width = pct + "%";
+  pstate.textContent = r.text || ("loading " + pct + "%");
+}
+
+if(!navigator.gpu){
+  pstate.textContent = "WebGPU not found. Open this file in desktop Chrome to run a local model.";
+  loadBtn.disabled = true;
+  modelSel.disabled = true;
+} else {
+  // background: load the engine module, trim the list to what this build ships
+  (async () => {
+    try{
+      webllm = await import("https://esm.run/@mlc-ai/web-llm");
+      const ids = new Set((webllm.prebuiltAppConfig && webllm.prebuiltAppConfig.model_list || []).map(m => m.model_id));
+      if(ids.size) buildOptions(ids);
+    }catch(e){ /* offline or blocked: keep the static list; Load will report clearly */ }
+  })();
+}
+
+loadBtn.addEventListener("click", async () => {
+  const id = modelSel.value;
+  if(!id) return;
+  if(id === loadedId){ if(input.value.trim()) render(input.value); return; }
+
+  loadBtn.disabled = true;
+  modelSel.disabled = true;
+  engineReady = false;
+  bar.classList.add("on");
+  barfill.style.width = "0%";
+  pstate.textContent = "fetching engine";
+  try{
+    if(!webllm){ webllm = await import("https://esm.run/@mlc-ai/web-llm"); }
+    const avail = new Set((webllm.prebuiltAppConfig && webllm.prebuiltAppConfig.model_list || []).map(m => m.model_id));
+    if(avail.size && !avail.has(id)) throw new Error("not in this WebLLM build");
+
+    pstate.textContent = "downloading model. first time only.";
+    if(!engine){
+      engine = await webllm.CreateMLCEngine(id, { initProgressCallback: progressCb });
+    } else {
+      await engine.reload(id);
+    }
+
+    loadedId = id;
+    engineReady = true;
+    pickTag = labelFor(id).split(" ")[0] + " pick";
+    barfill.style.width = "100%";
+    pstate.textContent = labelFor(id) + " ready. picks run offline.";
+    loadBtn.textContent = "Switch";
+    loadBtn.disabled = false;
+    modelSel.disabled = false;
+    rerunPicks();
+  }catch(e){
+    console.error(e);
+    pstate.textContent = "could not load: " + (e && e.message ? e.message : e) + ". try another model.";
+    loadBtn.disabled = false;
+    modelSel.disabled = false;
+    bar.classList.remove("on");
+  }
+});
+
+/* ---- search history: local, semi-structured, persistent ---- */
+const HIST = (() => {
+  const DB="lens", STORE="searches", VER=1;
+  let db=null, mem=[], usingFallback=false;
+
+  function open(){
+    return new Promise((res)=>{
+      let req;
+      try{ req = indexedDB.open(DB, VER); }
+      catch(e){ return res(false); }
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if(!d.objectStoreNames.contains(STORE)){
+          const os = d.createObjectStore(STORE, { keyPath:"id" });
+          os.createIndex("ts","ts");
+        }
+      };
+      req.onsuccess = e => { db = e.target.result; res(true); };
+      req.onerror   = () => res(false);
+    });
+  }
+  function lsLoad(){ try{ return JSON.parse(localStorage.getItem("lens_history")||"[]"); }catch(e){ return []; } }
+  function lsSave(){ try{ localStorage.setItem("lens_history", JSON.stringify(mem)); }catch(e){} }
+  function getAllDB(){
+    return new Promise((res)=>{
+      if(!db) return res([]);
+      try{
+        const req = db.transaction(STORE,"readonly").objectStore(STORE).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror   = () => res([]);
+      }catch(e){ res([]); }
+    });
+  }
+  function putDB(rec){
+    if(!db) return false;
+    try{ db.transaction(STORE,"readwrite").objectStore(STORE).put(rec); return true; }
+    catch(e){ return false; }
+  }
+  async function init(){
+    const ok = await open();
+    if(ok && db){ mem = await getAllDB(); }
+    else { usingFallback = true; mem = lsLoad(); }
+    return mem;
+  }
+  function put(rec){
+    mem.push(rec);
+    if(!usingFallback && db){ if(!putDB(rec)){ usingFallback = true; lsSave(); } }
+    else lsSave();
+  }
+  function add(query){
+    const now = new Date();
+    const rec = {
+      id: now.getTime().toString(36) + Math.random().toString(36).slice(2,7),
+      query, ts: now.toISOString(), epoch: now.getTime()
+    };
+    put(rec);
+    return rec;
+  }
+  function merge(records){
+    const seen = new Set(mem.map(r=>r.id));
+    let added = 0;
+    for(const r of records){
+      if(r && r.query && r.id && !seen.has(r.id)){ put(r); seen.add(r.id); added++; }
+    }
+    return added;
+  }
+  function clearAll(){
+    mem = [];
+    if(db){ try{ db.transaction(STORE,"readwrite").objectStore(STORE).clear(); }catch(e){} }
+    try{ localStorage.removeItem("lens_history"); }catch(e){}
+  }
+  return { init, add, merge, clearAll, all:()=>mem.slice(), get fallback(){ return usingFallback; } };
+})();
+
+const hist      = $("#hist");
+const histcount = $("#histcount");
+const histview  = $("#histview");
+const histpanel = $("#histpanel");
+const freqEl    = $("#freq");
+const recentEl  = $("#recent");
+const histstat  = $("#histstat");
+const histfile  = $("#histfile");
+
+function fmtDate(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return "";
+  return d.toLocaleDateString(undefined,{ year:"2-digit", month:"short", day:"numeric" });
+}
+function updateHistUI(){
+  const all = HIST.all();
+  const uniq = new Set(all.map(r=>String(r.query).trim().toLowerCase())).size;
+  histcount.innerHTML = `<b>${all.length}</b> logged · ${uniq} unique`;
+  if(histpanel.classList.contains("on")) renderPanel(all);
+}
+function renderPanel(all){
+  const counts = {};
+  for(const r of all){ const k=String(r.query).trim().toLowerCase(); counts[k]=(counts[k]||0)+1; }
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const max = top.length ? top[0][1] : 1;
+  freqEl.innerHTML = "";
+  if(!top.length){ freqEl.innerHTML = `<span class="hist-note">nothing yet.</span>`; }
+  for(const [term,c] of top){
+    const row = document.createElement("div"); row.className = "freq-row";
+    row.innerHTML = `<span class="term">${esc(term)}</span><span class="barwrap"><span class="barfill2" style="width:${Math.round(c/max*100)}%"></span></span><span class="n">${c}</span>`;
+    freqEl.appendChild(row);
+  }
+  const recent = all.slice().sort((a,b)=>b.epoch-a.epoch).slice(0,40);
+  recentEl.innerHTML = "";
+  for(const r of recent){
+    const row = document.createElement("div"); row.className = "recent-row";
+    row.innerHTML = `<span class="rq">${esc(r.query)}</span><span class="rt">${esc(fmtDate(r.ts))}</span>`;
+    recentEl.appendChild(row);
+  }
+  let span = "";
+  if(all.length){
+    const ds = all.map(r=>r.epoch).filter(Boolean).sort((a,b)=>a-b);
+    if(ds.length){ const days = Math.max(1, Math.round((ds[ds.length-1]-ds[0])/86400000)+1); span = ` across ${days} day${days>1?"s":""}.`; }
+  }
+  histstat.textContent = (HIST.fallback ? "stored in this browser (localStorage fallback)." : "stored in this browser (IndexedDB).") + span + " export to back up or move between devices.";
+}
+
+histview.addEventListener("click", ()=>{
+  const on = histpanel.classList.toggle("on");
+  histview.textContent = on ? "hide" : "history";
+  if(on) renderPanel(HIST.all());
+});
+$("#histexport").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(HIST.all(), null, 2)], { type:"application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "lens-history-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click(); URL.revokeObjectURL(url);
+});
+$("#histimport").addEventListener("click", ()=> histfile.click());
+histfile.addEventListener("change", async (e)=>{
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const arr = JSON.parse(await file.text());
+    const added = HIST.merge(Array.isArray(arr) ? arr : []);
+    updateHistUI();
+    if(!histpanel.classList.contains("on")){ histpanel.classList.add("on"); histview.textContent = "hide"; }
+    renderPanel(HIST.all());
+    histstat.textContent = `imported ${added} new of ${Array.isArray(arr)?arr.length:0}.`;
+  }catch(err){ histstat.textContent = "could not read that file."; }
+  histfile.value = "";
+});
+$("#histclear").addEventListener("click", ()=>{
+  if(confirm("Clear all logged searches? Export first if you want to keep them.")){
+    HIST.clearAll(); updateHistUI(); renderPanel(HIST.all());
+  }
+});
+
+HIST.init().then(()=>{ hist.style.display = "block"; updateHistUI(); });
+
+input.addEventListener("keydown", e => {
+  if(e.key === "Enter") render(input.value);
+});
+
+input.focus();
+
+if("serviceWorker" in navigator && location.protocol === "https:"){
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
